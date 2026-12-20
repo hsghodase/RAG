@@ -58,4 +58,4 @@ if frontend_dist.exists() and (frontend_dist / "index.html").exists():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("backend.api.server:app", host=settings.api_host, port=settings.api_port, reload=True)
+    uvicorn.run("backend.api.server:app", host=settings.api_host, port=settings.api_port, reload=True, reload_dirs=["backend"])

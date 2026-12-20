@@ -331,5 +331,67 @@ class TestRAGApplication(unittest.TestCase):
         articles_res = self.client.get("/api/articles")
         self.assertEqual(articles_res.status_code, 200)
 
+    # --------------------------------------------------------------------------
+    # 21. Retrieval rejects garbage (< 0.1) even as first result
+    # --------------------------------------------------------------------------
+    def test_21_retrieval_low_score_floor(self):
+        mock_node = MagicMock()
+        mock_node.score = 0.05
+        mock_node.node.get_content.return_value = "Unrelated low-similarity noise."
+        mock_node.node.metadata = {"title": "Noise Doc", "section": "Overview", "chunk_id": "c_noise"}
+        mock_node.node.node_id = "c_noise"
+
+        mock_index = MagicMock()
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = [mock_node]
+        mock_index.as_retriever.return_value = mock_retriever
+
+        retriever = RAGRetriever(mock_index)
+        evidences = retriever.retrieve("quantum mechanics", similarity_threshold=0.3)
+        self.assertEqual(len(evidences), 0)
+
+    # --------------------------------------------------------------------------
+    # 22. Streaming query respects 0.0 threshold and persists chat history
+    # --------------------------------------------------------------------------
+    def test_22_stream_query_zero_threshold_and_chat_history(self):
+        from backend.api.routes import rag_engine
+
+        mock_node = MagicMock()
+        mock_node.score = 0.15
+        mock_node.node.get_content.return_value = "Streaming test passage."
+        mock_node.node.metadata = {"title": "Stream Doc", "section": "Overview", "chunk_id": "c_stream"}
+        mock_node.node.node_id = "c_stream"
+
+        mock_index = MagicMock()
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = [mock_node]
+        mock_index.as_retriever.return_value = mock_retriever
+
+        orig_index = rag_engine.index
+        orig_nodes = rag_engine.chunk_nodes
+        orig_history = list(rag_engine.chat_history)
+        try:
+            rag_engine.index = mock_index
+            rag_engine.chunk_nodes = [mock_node.node]
+            rag_engine.chat_history = []
+
+            with patch.object(rag_engine.generator, "generate_stream", return_value=iter(["Hello ", "world [REF-1]."])):
+                res = self.client.post(
+                    "/api/query/stream",
+                    json={"query": "Test streaming?", "similarity_threshold": 0.0, "top_k": 3},
+                )
+            self.assertEqual(res.status_code, 200)
+            body = res.text
+            self.assertIn('"type": "evidence"', body)
+            self.assertIn('"type": "chunk"', body)
+            self.assertIn('"type": "done"', body)
+            self.assertEqual(len(rag_engine.chat_history), 2)
+            self.assertEqual(rag_engine.chat_history[0]["content"], "Test streaming?")
+            self.assertEqual(rag_engine.chat_history[1]["content"], "Hello world [REF-1].")
+        finally:
+            rag_engine.index = orig_index
+            rag_engine.chunk_nodes = orig_nodes
+            rag_engine.chat_history = orig_history
+
 if __name__ == "__main__":
     unittest.main()

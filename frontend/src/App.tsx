@@ -77,7 +77,7 @@ export const App: React.FC = () => {
           await refreshAllData();
           setTimeout(() => setActiveTask(null), 5000);
         }
-      } catch (e) {
+      } catch {
         clearInterval(pollingIntervalRef.current);
         pollingIntervalRef.current = null;
       }

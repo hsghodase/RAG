@@ -12,7 +12,7 @@ interface ThreeUniverseProps {
 
 export const ThreeUniverse: React.FC<ThreeUniverseProps> = ({
   graphData,
-  selectedNodeId,
+  selectedNodeId: _selectedNodeId,
   onSelectNode,
   className = 'w-full h-full',
   interactive = true,

@@ -132,7 +132,7 @@ class RAGRetriever:
                     continue
 
             # 2. Similarity threshold filter (allow at least 1 top result if above 0.1)
-            if score < thresh and len(evidences) >= 1:
+            if score < thresh and (score < 0.1 or len(evidences) >= 1):
                 continue
 
             text = node.get_content().strip()

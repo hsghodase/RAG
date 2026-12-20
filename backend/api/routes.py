@@ -273,28 +273,43 @@ def execute_query_stream(req: QueryRequest):
     retriever = RAGRetriever(rag_engine.index)
     evidences = retriever.retrieve(
         query=clean_q,
-        top_k=req.top_k or settings.top_k,
-        similarity_threshold=req.similarity_threshold or settings.similarity_threshold,
+        top_k=req.top_k if req.top_k is not None else settings.top_k,
+        similarity_threshold=req.similarity_threshold if req.similarity_threshold is not None else settings.similarity_threshold,
         article_filter=req.article_filter
     )
     rag_engine.last_retrieved = evidences
     rag_engine.last_query = clean_q
 
     def _event_generator():
-        # First send evidences
-        yield f"data: {json.dumps({'type': 'evidence', 'evidences': [e.to_dict() for e in evidences]})}\n\n"
-        
-        # Then stream answer tokens
-        full_answer = []
-        for token in rag_engine.generator.generate_stream(clean_q, evidences):
-            full_answer.append(token)
-            yield f"data: {json.dumps({'type': 'chunk', 'text': token})}\n\n"
-        
-        # Finally citations
-        ans_text = "".join(full_answer)
-        from backend.rag.citations import CitationManager
-        citations = CitationManager.process_citations(ans_text, evidences)
-        yield f"data: {json.dumps({'type': 'done', 'citations': citations})}\n\n"
+        try:
+            # First send evidences
+            evidences_payload = [e.to_dict() for e in evidences]
+            yield f"data: {json.dumps({'type': 'evidence', 'evidences': evidences_payload})}\n\n"
+            
+            # Then stream answer tokens
+            full_answer = []
+            for token in rag_engine.generator.generate_stream(clean_q, evidences):
+                full_answer.append(token)
+                yield f"data: {json.dumps({'type': 'chunk', 'text': token})}\n\n"
+            
+            # Finally citations and persist turn to chat_history
+            ans_text = "".join(full_answer)
+            from backend.rag.citations import CitationManager
+            citations = CitationManager.process_citations(ans_text, evidences)
+            rag_engine.chat_history.append({
+                "role": "user",
+                "content": clean_q,
+            })
+            rag_engine.chat_history.append({
+                "role": "assistant",
+                "content": ans_text,
+                "citations": citations,
+                "evidences": evidences_payload,
+            })
+            yield f"data: {json.dumps({'type': 'done', 'citations': citations})}\n\n"
+        except Exception as exc:
+            logger.error("Streaming query error: %s", exc, exc_info=True)
+            yield f"data: {json.dumps({'type': 'error', 'error': str(exc)})}\n\n"
 
     return StreamingResponse(_event_generator(), media_type="text/event-stream")
 

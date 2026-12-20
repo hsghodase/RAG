@@ -153,11 +153,14 @@ def get_embedding_model():
         try:
             from llama_index.embeddings.huggingface import HuggingFaceEmbedding
             logger.info("Initializing HuggingFaceEmbedding: %s on %s", settings.embedding_model_name, settings.device)
-            embed_model = HuggingFaceEmbedding(
-                model_name=settings.embedding_model_name,
-                device=settings.device,
-                cache_folder=str(MODEL_CACHE_DIR)
-            )
+            hf_kwargs: Dict[str, Any] = {
+                "model_name": settings.embedding_model_name,
+                "device": settings.device,
+                "cache_folder": str(MODEL_CACHE_DIR),
+            }
+            if is_cached:
+                hf_kwargs["model_kwargs"] = {"local_files_only": True}
+            embed_model = HuggingFaceEmbedding(**hf_kwargs)
             # Verify test embedding
             _ = embed_model.get_text_embedding("test")
             _embed_model_instance = embed_model

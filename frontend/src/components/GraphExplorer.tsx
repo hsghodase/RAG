@@ -10,7 +10,7 @@ interface GraphExplorerProps {
 
 export const GraphExplorer: React.FC<GraphExplorerProps> = ({
   graphData,
-  onRefreshGraph,
+  onRefreshGraph: _onRefreshGraph,
 }) => {
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
 

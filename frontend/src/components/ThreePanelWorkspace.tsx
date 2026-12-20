@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Search, Plus, BookOpen, ExternalLink, Sparkles,
   Copy, Check, RefreshCw, Trash2,
-  AlertCircle, FileText, CheckCircle2, History, X, RotateCcw,
-  CheckSquare, Square, Filter, ChevronDown, ChevronUp, Clock, Info, ShieldCheck, MoreVertical
+  AlertCircle, FileText, CheckCircle2, History, RotateCcw,
+  CheckSquare, Square, ChevronDown, ChevronUp, Clock, MoreVertical
 } from 'lucide-react';
 import {
   DocumentMeta, ArticleHistoryItem, RetrievedEvidence, PipelineStage,
@@ -43,7 +43,7 @@ export const ThreePanelWorkspace: React.FC<ThreePanelWorkspaceProps> = ({
   onClearChat,
   selectedEvidenceId,
   setSelectedEvidenceId,
-  onOpenSettings,
+  onOpenSettings: _onOpenSettings,
   activeTask
 }) => {
   const [knowledgeTab, setKnowledgeTab] = useState<'active' | 'history'>('active');
@@ -54,14 +54,12 @@ export const ThreePanelWorkspace: React.FC<ThreePanelWorkspaceProps> = ({
   
   const [inputQuery, setInputQuery] = useState('');
   const [isIngesting, setIsIngesting] = useState(false);
-  const [actionLoadingTitle, setActionLoadingTitle] = useState<string | null>(null);
   const [ingestSuccess, setIngestSuccess] = useState<string | null>(null);
   const [ingestError, setIngestError] = useState<string | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [inspectModalEvidence, setInspectModalEvidence] = useState<RetrievedEvidence | null>(null);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll chat on updates
@@ -101,18 +99,6 @@ export const ThreePanelWorkspace: React.FC<ThreePanelWorkspaceProps> = ({
 
   const deselectAllArticles = () => {
     setSelectedArticles(new Set());
-  };
-
-  const selectActiveArticles = () => {
-    const active = new Set(documents.filter((d) => d.is_active !== false).map((d) => d.title));
-    setSelectedArticles(active);
-  };
-
-  const selectFailedArticles = () => {
-    const failed = new Set(
-      documents.filter((d) => d.status === 'failed' || d.status === 'stale').map((d) => d.title)
-    );
-    setSelectedArticles(failed);
   };
 
   // Safe reload execution
