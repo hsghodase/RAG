@@ -1,4 +1,4 @@
-# Cognitive RAG 3D — Retrieval-Augmented Knowledge Universe
+# Cognitive RAG — Retrieval-Augmented Knowledge Universe
 
 An intelligent, full-stack Retrieval-Augmented Generation (RAG) research workspace that connects Wikipedia knowledge into an interactive 3D semantic vector space. Built with high-precision vector search, factual Gemini synthesis, direct citation grounding, and WebGL knowledge visualization.
 
